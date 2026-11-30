@@ -4,6 +4,7 @@ pipeline {
 
     environment {
         CI = 'true'
+        PYTHON = 'C:\\Users\\ASUS\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe'
     }
 
     stages {
@@ -18,16 +19,35 @@ pipeline {
         stage('Install Dependencies') {
             steps {
                 echo 'Installing Python dependencies'
-                bat 'python --version'
-                bat 'python -m pip install -r requirements.txt'
+
+                bat '''
+                    if not exist "%PYTHON%" (
+                        echo Python executable not found!
+                        exit /b 1
+                    )
+
+                    "%PYTHON%" --version
+
+                    if not exist ".venv\\Scripts\\python.exe" (
+                        "%PYTHON%" -m venv .venv
+                    )
+
+                    ".venv\\Scripts\\python.exe" -m pip install --upgrade pip
+
+                    ".venv\\Scripts\\python.exe" -m pip install -r requirements.txt
+                '''
             }
         }
 
         stage('Run PAI ERP Login Test') {
             steps {
                 echo 'Executing Selenium login automation'
-                bat 'if not exist reports mkdir reports'
-                bat 'python -m pytest -v -s --junitxml=reports\\junit.xml'
+
+                bat '''
+                    if not exist reports mkdir reports
+
+                    ".venv\\Scripts\\python.exe" -m pytest -v -s --junitxml=reports\\junit.xml
+                '''
             }
         }
     }
